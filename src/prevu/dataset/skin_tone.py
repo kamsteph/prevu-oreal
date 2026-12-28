@@ -10,12 +10,10 @@ class Reliability(Enum):
     DISPUTED = "disputed"
     UNKNOWN = "unknown"
 
-
 @dataclass(frozen=True)
 class SkinToneEstimate:
     tone: float | None
     reliability: Reliability
-
 
 def resolve_skin_tone(
         india_rating: int | None,
