@@ -1,8 +1,24 @@
 from dataclasses import dataclass
 from enum import Enum
 
-MAX_AGREED_GAP = 1
+MAX_AGREED_GAP = 2
 
+FIRST_MEDIUM_TONE = 3.5
+FIRST_DARK_TONE = 6.5
+
+class ToneBand(Enum):
+    LIGHT = "light"
+    MEDIUM = "medium"
+    DARK = "dark"
+
+
+def find_tone_band(tone: float) -> ToneBand:
+    """Place a tone in the light, medium or dark band."""
+    if tone < FIRST_MEDIUM_TONE:
+        return ToneBand.LIGHT
+    if tone < FIRST_DARK_TONE:
+        return ToneBand.MEDIUM
+    return ToneBand.DARK
 
 class Reliability(Enum):
     AGREED = "agreed"

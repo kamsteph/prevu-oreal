@@ -24,12 +24,12 @@ def find_repeated_photos(paths: list[Path]) -> dict[str, list[Path]]:
 
 def link_cases(
         repeated_photos: dict[str, list[Path]],
-        case_by_photo: dict[Path, str],
+        cases_by_photo: dict[Path, list[str]],
 ) -> list[list[str]]:
     """List the cases that share each repeated photo."""
     linked_cases = []
     for photos in repeated_photos.values():
-        cases = [case_by_photo[photo] for photo in photos]
+        cases = [case for photo in photos for case in cases_by_photo[photo]]
         linked_cases.append(cases)
     return linked_cases
 
@@ -51,3 +51,11 @@ def group_cases(
                 group_by_case[case_id] = merged_group
 
     return group_by_case
+
+def find_shared_photos(
+        cases_by_photo: dict[Path, list[str]],
+) -> dict[Path, list[str]]:
+    """Keep only the photos that belong to more than one case."""
+    return {photo: cases for photo, cases in cases_by_photo.items() if len(cases) > 1}
+
+
