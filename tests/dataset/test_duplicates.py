@@ -1,5 +1,8 @@
-from src.prevu.dataset.duplicates import find_missing_photos
-from src.prevu.dataset.duplicates import find_missing_photos, find_repeated_photos
+from src.prevu.dataset.duplicates import (
+    find_missing_photos,
+    find_repeated_photos,
+    group_cases,
+)
 
 def test_only_missing_photos_are_listed(tmp_path):
     existing = tmp_path / "existing.png"
@@ -19,3 +22,11 @@ def test_only_repeated_photos_are_grouped(tmp_path):
     repeated = find_repeated_photos([first, copy, different])
 
     assert list(repeated.values()) == [[first, copy]]
+
+def test_merging_groups_moves_every_case_in_them():
+    case_ids = ["A", "B", "C", "D", "E"]
+    linked_cases = [["A", "B"], ["C", "D"], ["B", "C"]]
+
+    groups = group_cases(case_ids, linked_cases)
+
+    assert groups == {"A": 1, "B": 1, "C": 1, "D": 1, "E": 5}

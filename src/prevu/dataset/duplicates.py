@@ -21,3 +21,22 @@ def find_repeated_photos(paths: list[Path]) -> dict[str, list[Path]]:
         for fingerprint, photos in photos_by_fingerprint.items()
         if len(photos) > 1
     }
+
+def group_cases(
+        case_ids: list[str],
+        linked_cases: list[list[str]],
+) -> dict[str, int]:
+    """Give the same group number to cases linked by shared photos."""
+    group_by_case = {
+        case_id: number for number, case_id in enumerate(case_ids, start=1)
+    }
+
+    for cases in linked_cases:
+        groups_to_merge = {group_by_case[case_id] for case_id in cases}
+        merged_group = min(groups_to_merge)
+
+        for case_id, group in group_by_case.items():
+            if group in groups_to_merge:
+                group_by_case[case_id] = merged_group
+
+    return group_by_case
