@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PRÉVU evening demo</title>
+<meta name="claude:search" content="Interactive prototype of PRÉVU, a skin-flare forecast app. A person fills in a short evening log and reads one message about the next three days, or advice to get help when a warning sign is ticked. Two-panel screen: a log form on white and a deep plum forecast panel with a row of day circles. Also called symptom tracker, skin diary, app demo.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0f1a);--ink:light-dark(#2a1027,#f8e9e4);--soft:light-dark(#6d5269,#c8aebf);--line:light-dark(#d9c8d3,#574153);--panel:#43123d;--on:#fff4ee;--peach:#ffb592;--alert:#b3132b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:18px;font-weight:800}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--peach);outline-offset:2px}
+.hint{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+@media(min-width:780px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+form,.forecast{padding:clamp(20px,3.2vw,44px) max(16px,3.2vw)}
+form{display:grid;gap:16px;align-content:start}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:26px;font-weight:800;line-height:1.05}
+select,input[type=number]{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;margin-bottom:8px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.pick{position:relative;display:grid}
+.pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick span{display:grid;place-items:center;min-height:44px;padding:6px 4px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:14px;line-height:1.2}
+.pick b{display:block;font-size:20px;line-height:1.1}
+.pick input:checked+span{background:var(--panel);border-color:var(--panel);color:var(--on);font-weight:600}
+.pick input:focus-visible+span{outline:3px solid var(--peach);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:end}
+.two input{width:100%}
+summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+summary::before{content:"+";font-size:22px;width:16px}details[open] summary::before{content:"\2212"}
+.signs{display:flex;flex-wrap:wrap;gap:6px}
+.signs span{padding:8px 12px}
+.save{min-height:52px;border:0;border-radius:12px;background:var(--peach);color:#2a1027;font-weight:800;font-size:17px;cursor:pointer}
+</style>
+<main>
+<form id="log">
+  <div class="brand">
+    <h1>PRÉVU</h1>
+    <label><span class="hint">Example person</span> <select id="person"></select></label>
+  </div>
+  <h2 id="evening"></h2>
+  <fieldset><legend>How is your skin tonight?</legend><div class="row" id="levels"></div></fieldset>
+  <fieldset><legend>Lightening product today?</legend><div class="row" id="lightening"></div></fieldset>
+  <fieldset><legend>Period today?</legend><div class="row" id="period"></div></fieldset>
+  <div class="two">
+    <fieldset><legend>Stress, 1 to 5</legend><div class="row" id="stress"></div></fieldset>
+    <label><b style="font-weight:600;display:block;margin-bottom:8px">Hours of sleep</b><input id="sleep" type="number" min="0" max="24" step="0.5" value="7"></label>
+  </div>
+  <details id="more"><summary>Do you notice any of these?</summary><div class="signs" id="signs"></div></details>
+  <button class="save" id="save">See my next three days</button>
+  <p class="hint">The forecast uses your skin rating and your own history. Period, stress and sleep are kept, but they do not change it yet.</p>
+</form>
+<style>
+.forecast{background:var(--panel);color:var(--on);display:grid;gap:clamp(20px,3vw,36px);align-content:center;transition:background .3s}
+.forecast[data-kind=emergency],.forecast[data-kind="medical care"]{background:var(--alert)}
+.forecast .label{font-weight:600;color:var(--peach)}
+.forecast[data-kind=emergency] .label,.forecast[data-kind="medical care"] .label{color:#fff}
+#message{font-size:clamp(24px,3.3vw,40px);line-height:1.18;font-weight:800;text-wrap:balance}
+#extra{font-size:17px}
+#extra:empty{display:none}
+.days{display:flex;align-items:end;gap:2px}
+.day{flex:1;display:grid;justify-items:center;gap:8px;font-size:13px}
+.day i{display:grid;place-items:center;height:44px}
+.day i::before{content:"";width:var(--s);height:var(--s);max-width:100%;border-radius:50%;background:var(--c,var(--on));aspect-ratio:1}
+.day.flare{--c:var(--peach)}
+.day.missed i::before{background:none;border:1.5px dashed #ffffff80}
+.next{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5em;gap:12px;align-items:center}
+.bar div{height:16px;border-radius:8px;background:#ffffff26;overflow:hidden}
+.bar div i{display:block;height:100%;border-radius:8px;background:var(--peach);transition:width .5s}
+.bar b{text-align:end}
+.forecast .hint{color:#f0d7dd}
+.forecast[data-kind=emergency] .days,.forecast[data-kind="medical care"] .days{opacity:.75}
+[hidden]{display:none!important}
+@media(max-width:460px),(min-width:780px) and (max-width:1000px){.day.old{display:none}}
+</style>
+<section class="forecast" id="forecast" aria-live="polite">
+  <p class="label" id="label"></p>
+  <p id="message"></p>
+  <p id="extra"></p>
+  <div class="next" id="next"></div>
+  <div>
+    <div class="days" id="days"></div>
+    <p class="hint" style="margin-top:10px">Bigger circle, worse skin. Orange means a flare. Dashed means no log that day.</p>
+  </div>
+  <p class="hint">Prototype, not medical advice. The people here are invented examples. The forecast learned from the public, anonymous logs of real Flaredown users (CC BY-NC-SA 4.0).</p>
+</section>
+</main>
+<script>
+{
+// Written by scripts/build_demo.py: the trained forecast and the texts of prevu/safety/rules.py.
+const DATA = __PREVU_DATA__;
+
+const $ = id => document.getElementById(id);
+const LEVELS = [[0, 'Clear'], [1, 'Mild'], [2, 'Flare'], [3, 'Strong'], [4, 'Severe']];
+const SIZES = [9, 16, 24, 32, 42];
+const PEOPLE = {
+  calm: ['Mostly calm', [0, 0, 1, 0, 1, 1, 0, null, 0, 1, 0, 0, 1, 0, 0, 1]],
+  changing: ['Flares now and then', [1, 0, 2, 3, 2, 1, 0, 1, null, 2, 3, 3, 2, 1, 1, 1]],
+  flaring: ['Often in a flare', [2, 3, 3, 2, 1, 2, 3, 4, 3, null, 2, 2, 3, 3, 2, 3]],
+  newcomer: ['New user', []],
+};
+let person = 'changing', logs = [], signs = [];
+
+const isRated = log => log.level !== null;
+const isFlare = log => isRated(log) && log.level >= DATA.firstFlareLevel;
+
+// Same calculation as LogisticForecast in prevu/prediction/logistic_forecast.py.
+function forecast(history) {
+  const rated = history.filter(isRated), level = rated.at(-1).level;
+  const share = (rated.filter(isFlare).length + DATA.priorDays * DATA.usualShare) / (rated.length + DATA.priorDays);
+  const logit = Math.log(share / (1 - share));
+  const day = [1, 2, 3, 4].map(step => Number(level >= step)).concat(logit, logit * Math.log(rated.length));
+  return DATA.models.map(model => {
+    const sum = day.reduce((total, value, i) => total + model.weights[i] * (value - model.means[i]) / model.scales[i], model.start);
+    return 1 / (1 + Math.exp(-sum));
+  });
+}
+
+const outOfTen = chance => Math.min(9, Math.max(1, Math.round(chance * 10)));
+const daysFromNow = days => days === 1 ? 'tomorrow' : `in ${days} days`;
+
+// Same rules, in the same order, as choose_message in prevu/safety/rules.py.
+function chooseMessage(chances, history, noticed) {
+  const text = DATA.texts;
+  if (noticed.some(sign => DATA.emergencySigns.includes(sign))) return { kind: 'emergency', text: text.emergency };
+  if (noticed.some(sign => !DATA.productSigns.includes(sign))) return { kind: 'medical care', text: text.medicalCare };
+  if (noticed.length) {
+    const used = history.some(log => log.lightening);
+    return { kind: 'professional advice', text: used ? text.lighteningProduct : text.pharmacist };
+  }
+  const extra = [], tonight = history.at(-1);
+  if (history.filter(isRated).length < DATA.earlyEstimateDays) extra.push(text.earlyEstimate);
+  if (tonight.lightening && !history.slice(0, -1).some(log => log.lightening)) extra.push(text.firstUse);
+  return { kind: 'forecast', text: isFlare(tonight) ? describeCurrentFlare(chances) : describeNextFlare(chances), extra: extra.join(' ') };
+}
+
+function describeNextFlare(chances) {
+  const highest = Math.max(...chances), when = daysFromNow(chances.indexOf(highest) + 1), share = `about ${outOfTen(highest)} in 10.`;
+  if (highest >= DATA.likelyFlare) return `A flare is likely ${when}: ${share}`;
+  if (highest >= DATA.possibleFlare) return `A flare is possible ${when}: ${share}`;
+  return `A flare is less likely in the next ${chances.length} days, but it can still happen: ${share}`;
+}
+
+function describeCurrentFlare(chances) {
+  const lastDay = chances.findLastIndex(chance => chance >= DATA.likelyFlare) + 1;
+  if (!lastDay) return `Your flare may be easing: about ${outOfTen(chances[0])} in 10 that it is still there tomorrow.`;
+  return `Your flare is likely to still be there ${daysFromNow(lastDay)}: about ${outOfTen(chances[lastDay - 1])} in 10.`;
+}
+
+const picks = (name, options, chosen, type = 'radio') => options.map(([value, html], i) =>
+  `<label class="pick"><input type="${type}" name="${name}" id="${name}-${i}" value="${value}"${value === chosen ? ' checked' : ''}><span>${html}</span></label>`).join('');
+const chosen = name => document.querySelector(`input[name=${name}]:checked`)?.value;
+
+function drawForm() {
+  $('evening').textContent = `Evening ${logs.length + 1}`;
+  $('levels').innerHTML = picks('level', LEVELS.map(([value, name]) => [value, `<b>${value}</b>${name}`]), 1);
+  $('lightening').innerHTML = picks('lightening', [['no', 'No'], ['yes', 'Yes'], ['unsaid', 'Prefer not to say']], 'no');
+  $('period').innerHTML = picks('period', [['no', 'No'], ['yes', 'Yes']], 'no');
+  $('stress').innerHTML = picks('stress', [1, 2, 3, 4, 5].map(value => [value, value]), 3);
+  $('signs').innerHTML = picks('sign', DATA.warningSigns.map(sign => [sign, sign]), null, 'checkbox');
+  $('sleep').value = 7;
+  $('more').open = false;
+}
+
+function drawForecast() {
+  const known = logs.some(isRated);
+  const chances = known ? forecast(logs) : [];
+  const message = known ? chooseMessage(chances, logs, signs) : { kind: 'forecast', text: 'Fill in your first evening to start.' };
+  const labels = { emergency: 'Get help first', 'medical care': 'Get help first', 'professional advice': 'Ask a professional' };
+  $('forecast').dataset.kind = message.kind;
+  $('label').textContent = labels[message.kind] ?? (known ? `After evening ${logs.length}` : 'Welcome');
+  $('message').textContent = message.text;
+  $('extra').textContent = message.extra ?? '';
+  $('next').hidden = !known || message.kind !== 'forecast';
+  $('next').innerHTML = chances.map((chance, i) =>
+    `<div class="bar"><span>${['Tomorrow', 'In 2 days', 'In 3 days'][i]}</span><div><i style="width:${outOfTen(chance) * 10}%"></i></div><b>${outOfTen(chance)} in 10</b></div>`).join('');
+  const shown = logs.slice(-14);
+  $('days').innerHTML = shown.map((log, i) => {
+    const kind = !isRated(log) ? 'missed' : isFlare(log) ? 'flare' : '';
+    return `<div class="day ${kind} ${i < shown.length - 8 ? 'old' : ''}" title="Evening ${logs.length - shown.length + i + 1}"><i style="--s:${isRated(log) ? SIZES[log.level] : 16}px"></i>${isRated(log) ? log.level : '–'}</div>`;
+  }).join('');
+}
+
+function start(saved = {}) {
+  person = saved.person in PEOPLE ? saved.person : person;
+  logs = saved.logs ?? PEOPLE[person][1].map(level => ({ level, lightening: false }));
+  signs = saved.signs ?? [];
+  $('person').innerHTML = Object.entries(PEOPLE).map(([id, [name]]) => `<option value="${id}"${id === person ? ' selected' : ''}>${name}</option>`).join('');
+  drawForm();
+  drawForecast();
+}
+
+$('person').addEventListener('change', event => start({ person: event.target.value }));
+$('log').addEventListener('submit', event => {
+  event.preventDefault();
+  signs = [...document.querySelectorAll('input[name=sign]:checked')].map(box => box.value);
+  logs.push({ level: Number(chosen('level')), lightening: chosen('lightening') === 'yes', period: chosen('period') === 'yes', stress: Number(chosen('stress')), sleep: Number($('sleep').value) });
+  drawForm();
+  drawForecast();
+  if (matchMedia('(max-width:779px)').matches) $('forecast').scrollIntoView({ block: 'start' });
+});
+
+const hot = window.claude?.hot;
+hot?.snapshot(() => ({ person, logs, signs }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

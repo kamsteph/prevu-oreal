@@ -63,6 +63,7 @@ FIRST_USE_TEXT = (
     "You reported a lightening product for the first time. "
     "A pharmacist can check what is in it."
 )
+EARLY_ESTIMATE_TEXT = "This is an early estimate: PRÉVU is still learning your skin."
 
 
 class Priority(Enum):
@@ -97,9 +98,7 @@ def choose_message(
     describe = _describe_current_flare if in_a_flare else _describe_next_flare
     sentences = [describe(chances)]
     if sum(log.is_rated for log in history.logs) < EARLY_ESTIMATE_DAYS:
-        sentences.append(
-            "This is an early estimate: PRÉVU is still learning your skin."
-        )
+        sentences.append(EARLY_ESTIMATE_TEXT)
     if _is_first_lightening_use(history):
         sentences.append(FIRST_USE_TEXT)
     return Message(Priority.FORECAST, " ".join(sentences))

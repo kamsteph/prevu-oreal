@@ -1,7 +1,12 @@
 import numpy as np
 import pytest
+from scipy.special import expit, logit
 
-from prevu.prediction.baselines import LikeTodayForecast, PersonalAverageForecast
+from prevu.prediction.baselines import (
+    PRIOR_DAYS,
+    LikeTodayForecast,
+    PersonalAverageForecast,
+)
 from prevu.prediction.logistic_forecast import LogisticForecast
 from prevu.prediction.state_space import StateSpaceForecast
 from tests.histories import make_history, make_people
@@ -55,3 +60,21 @@ def test_the_bayesian_model_is_less_sure_after_missed_days(forecasts):
     after_missed_days = model.forecast_every_day(make_history([0, 0, 0, None, None]))
 
     assert after_missed_days[-1, 0] > after_rating
+
+
+def test_the_exported_numbers_give_the_same_forecast(forecasts):
+    model = forecasts["logistic"]
+    exported = model.export()
+    first_day_flare = make_history([4])
+    share = (1 + PRIOR_DAYS * exported["usualShare"]) / (1 + PRIOR_DAYS)
+    day = np.array([1, 1, 1, 1, logit(share), 0])
+
+    chances = [
+        expit(
+            numbers["start"]
+            + (day - numbers["means"]) / numbers["scales"] @ numbers["weights"]
+        )
+        for numbers in exported["models"]
+    ]
+
+    np.testing.assert_allclose(chances, model.forecast_every_day(first_day_flare)[0])
