@@ -77,6 +77,18 @@ def describe_first_photos(
     return originals, changed
 
 
+def describe_second_photos(
+    cases: list[LabelledCase], photos_folder: Path, describe: Describe
+) -> tuple[np.ndarray, np.ndarray]:
+    """Describe another real photo of the same skin.
+
+    Give the row of each case in describe_first_photos, then the numbers.
+    """
+    all_files = [files for case in cases if (files := _find_files(case, photos_folder))]
+    rows = np.array([row for row, files in enumerate(all_files) if len(files) > 1])
+    return rows, describe(load_photo(all_files[row][1]) for row in rows)
+
+
 def _find_files(case: LabelledCase, photos_folder: Path) -> list[Path]:
     files = [photo_file(photos_folder, photo) for photo in case.photos]
     return [file for file in files if file.exists()]
