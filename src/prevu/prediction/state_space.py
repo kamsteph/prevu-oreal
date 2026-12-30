@@ -56,7 +56,7 @@ class StateSpaceForecast:
 
     def fit(self, histories: list[PersonHistory]) -> Self:
         """Learn the population that makes the training ratings most likely."""
-        batches = _make_batches(histories)
+        batches = make_batches(histories)
         ratings = sum(int(np.sum(~np.isnan(levels))) for levels in batches)
 
         def surprise(parameters: np.ndarray) -> float:
@@ -135,7 +135,7 @@ def _correct(
     return corrected, float(np.sum(surprise[rated]))
 
 
-def _make_batches(histories: list[PersonHistory]) -> list[np.ndarray]:
+def make_batches(histories: list[PersonHistory]) -> list[np.ndarray]:
     """Group people with similar lengths. Shorter histories end with empty days."""
     levels = sorted((flare_levels(history) for history in histories), key=len)
     groups = [

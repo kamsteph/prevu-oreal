@@ -16,17 +16,21 @@ from prevu.prediction.flares import (
     last_known_levels,
     rated_pairs,
 )
+from prevu.prediction.period_effect import describe_cycle
 
 
 class LogisticForecast:
     """One logistic regression per number of days ahead, shared by everyone."""
 
+    def __init__(self, include_cycle: bool = False) -> None:
+        self._include_cycle = include_cycle
+
     def fit(self, histories: list[PersonHistory]) -> Self:
         flares = [flare_days(history) for history in histories]
         self._usual_share = np.nanmean(np.concatenate(flares))
-        days = [self._describe_days(history) for history in histories]
         self._models = []
         for horizon in HORIZONS:
+            days = [self._describe_days(history, horizon) for history in histories]
             pairs = [rated_pairs(real, real, horizon) for real in flares]
             inputs = [day[pair] for day, pair in zip(days, pairs, strict=True)]
             answers = [
@@ -39,9 +43,11 @@ class LogisticForecast:
         return self
 
     def forecast_every_day(self, history: PersonHistory) -> np.ndarray:
-        days = self._describe_days(history)
         return np.column_stack(
-            [model.predict_proba(days)[:, 1] for model in self._models]
+            [
+                model.predict_proba(self._describe_days(history, horizon))[:, 1]
+                for horizon, model in zip(HORIZONS, self._models, strict=True)
+            ]
         )
 
     def export(self) -> dict[str, object]:
@@ -59,11 +65,12 @@ class LogisticForecast:
             )
         return {"usualShare": float(self._usual_share), "models": models}
 
-    def _describe_days(self, history: PersonHistory) -> np.ndarray:
+    def _describe_days(self, history: PersonHistory, horizon: int) -> np.ndarray:
         """Describe each day. The share counts more once many days are rated."""
         levels = last_known_levels(history)
         reached = [levels >= level for level in FLARE_LEVELS[1:]]
         share, days_so_far = personal_share(history, self._usual_share)
-        return np.column_stack(
-            [*reached, logit(share), logit(share) * np.log(days_so_far)]
-        )
+        columns = [*reached, logit(share), logit(share) * np.log(days_so_far)]
+        if self._include_cycle:
+            columns.extend(describe_cycle(history, horizon))
+        return np.column_stack(columns)

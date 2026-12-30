@@ -1,7 +1,7 @@
 """Scores forecasts on people the model has never seen."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Protocol, Self
 
 import numpy as np
@@ -29,6 +29,7 @@ class ScoredDays:
     flares: np.ndarray
     started_in_flare: np.ndarray
     people: np.ndarray
+    days_rated: np.ndarray
 
     def error(self) -> float:
         """Brier score: 0 is perfect, and lower is better."""
@@ -43,15 +44,15 @@ class ScoredDays:
         alerts = self.chances >= alert_level
         return float(np.mean(self.flares[alerts] == 0)) if alerts.any() else 0.0
 
+    def keep(self, chosen: np.ndarray) -> "ScoredDays":
+        """Keep only the chosen forecasts."""
+        return ScoredDays(
+            *(getattr(self, field.name)[chosen] for field in fields(self))
+        )
+
     def from_calm_days(self) -> "ScoredDays":
         """Keep the hardest forecasts: those made on a day without a flare."""
-        calm = self.started_in_flare == 0
-        return ScoredDays(
-            self.chances[calm],
-            self.flares[calm],
-            self.started_in_flare[calm],
-            self.people[calm],
-        )
+        return self.keep(self.started_in_flare == 0)
 
     def confidence_table(self, groups: int = 5) -> list[tuple[float, float, int]]:
         """Compare the announced chance with the real share, group by group."""
@@ -122,6 +123,7 @@ def _collect(
                 flares[pairs + horizon],
                 flares[pairs],
                 np.full(len(pairs), person),
+                np.cumsum(~np.isnan(flares))[pairs],
             )
         )
     return ScoredDays(*map(np.concatenate, zip(*parts, strict=True)))

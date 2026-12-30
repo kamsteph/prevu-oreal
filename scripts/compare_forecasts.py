@@ -9,12 +9,14 @@ from pathlib import Path
 from prevu.dataset.flaredown import ACNE, read_histories
 from prevu.intake.daily_log import PersonHistory
 from prevu.prediction.baselines import LikeTodayForecast, PersonalAverageForecast
+from prevu.prediction.boosted_forecast import BoostedForecast
 from prevu.prediction.evaluation import (
     ScoredDays,
     error_gain,
     score_on_unseen_people,
 )
 from prevu.prediction.logistic_forecast import LogisticForecast
+from prevu.prediction.ordered_state_space import OrderedStateSpaceForecast
 from prevu.prediction.period_effect import measure_period_effect
 from prevu.prediction.state_space import StateSpaceForecast
 
@@ -26,6 +28,8 @@ FORECASTS = {
     "Personal average": PersonalAverageForecast,
     "Today and average": LogisticForecast,
     "Bayesian model": StateSpaceForecast,
+    "Boosted trees": BoostedForecast,
+    "Bayesian + logistic": OrderedStateSpaceForecast,
 }
 
 
@@ -40,7 +44,8 @@ def main(path: Path) -> None:
         scores[name] = score_on_unseen_people(make_forecast, histories)[DAYS_AHEAD]
     _show_scores(scores)
     _show_gain("Today and average", "Like today", scores)
-    _show_gain("Bayesian model", "Today and average", scores)
+    for challenger in ("Bayesian model", "Boosted trees", "Bayesian + logistic"):
+        _show_gain(challenger, "Today and average", scores)
 
     print("\nQuestion 1: flare days in the week before a period")
     _show_period_effect("Any skin problem", histories)
@@ -54,13 +59,13 @@ def _show_scores(scores: dict[str, ScoredDays]) -> None:
         f"{len(set(any_score.people))} people"
     )
     print(
-        f"{'Forecast':<20}{'Error':>8}{'Announced':>11}{'False alerts':>14}"
+        f"{'Forecast':<22}{'Error':>8}{'Announced':>11}{'False alerts':>14}"
         f"{'Announced from calm':>21}{'False':>7}"
     )
     for name, scored in scores.items():
         calm = scored.from_calm_days()
         print(
-            f"{name:<20}{scored.error():>8.4f}"
+            f"{name:<22}{scored.error():>8.4f}"
             f"{scored.flares_announced(ALERT_LEVEL):>11.0%}"
             f"{scored.false_alerts(ALERT_LEVEL):>14.0%}"
             f"{calm.flares_announced(CALM_ALERT_LEVEL):>21.0%}"

@@ -1,6 +1,7 @@
-"""Question 1: is a person's skin worse in the week before their period?"""
+"""Question 1: is skin worse before a period, and does the cycle help the forecast?"""
 
 from dataclasses import dataclass
+from itertools import pairwise
 
 import numpy as np
 
@@ -12,6 +13,8 @@ OTHER_CYCLE_DAYS = range(6, 21)
 DAYS_BETWEEN_PERIODS = 10
 MIN_DAYS_PER_PART = 2
 RESAMPLINGS = 5000
+USUAL_CYCLE_DAYS = 28
+LONGEST_CYCLE_DAYS = 45
 
 
 @dataclass(frozen=True)
@@ -40,9 +43,27 @@ def measure_period_effect(histories: list[PersonHistory]) -> PeriodEffect:
     return PeriodEffect(len(changes), float(changes.mean()), float(low), float(high))
 
 
+def describe_cycle(history: PersonHistory, horizon: int) -> list[np.ndarray]:
+    """Describe each day with the periods logged so far, never with later ones.
+
+    Gives three columns: period today, cycle known, and whether the forecast day is
+    expected to fall in the week before the next period.
+    """
+    period_today = np.array([log.has_period for log in history.logs], dtype=float)
+    cycle_known = np.zeros(len(history.logs))
+    before_period = np.zeros(len(history.logs))
+    starts = find_period_starts(history)
+    for start, next_start in pairwise([*starts, len(history.logs)]):
+        for day in range(start, min(next_start, start + LONGEST_CYCLE_DAYS)):
+            days_to_next = USUAL_CYCLE_DAYS - (day + horizon - start)
+            cycle_known[day] = 1.0
+            before_period[day] = float(days_to_next in DAYS_BEFORE_PERIOD)
+    return [period_today, cycle_known, before_period]
+
+
 def _personal_change(history: PersonHistory) -> float | None:
     """Give None when the person rated too few days to be compared."""
-    starts = _period_starts(history)
+    starts = find_period_starts(history)
     before, others = [], []
     for day, flare in enumerate(flare_days(history)):
         if np.isnan(flare):
@@ -62,7 +83,7 @@ def _personal_change(history: PersonHistory) -> float | None:
     return float(np.mean(before) - np.mean(others))
 
 
-def _period_starts(history: PersonHistory) -> list[int]:
+def find_period_starts(history: PersonHistory) -> list[int]:
     """Find the first day of each period. A long gap means a new period."""
     period_days = [day for day, log in enumerate(history.logs) if log.has_period]
     return [

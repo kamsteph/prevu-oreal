@@ -1,3 +1,5 @@
+from functools import partial
+
 import numpy as np
 import pytest
 from scipy.special import expit, logit
@@ -7,7 +9,9 @@ from prevu.prediction.baselines import (
     LikeTodayForecast,
     PersonalAverageForecast,
 )
+from prevu.prediction.boosted_forecast import BoostedForecast
 from prevu.prediction.logistic_forecast import LogisticForecast
+from prevu.prediction.ordered_state_space import OrderedStateSpaceForecast
 from prevu.prediction.state_space import StateSpaceForecast
 from tests.histories import make_history, make_people
 
@@ -16,6 +20,8 @@ FORECASTS = {
     "personal_average": PersonalAverageForecast,
     "logistic": LogisticForecast,
     "state_space": StateSpaceForecast,
+    "boosted": BoostedForecast,
+    "ordered_state_space": partial(OrderedStateSpaceForecast, max_training_steps=5),
 }
 
 
@@ -42,7 +48,9 @@ def test_every_day_gets_three_chances_between_zero_and_one(forecasts, name):
     assert np.all((chances >= 0) & (chances <= 1))
 
 
-@pytest.mark.parametrize("name", ["personal_average", "logistic", "state_space"])
+@pytest.mark.parametrize(
+    "name", ["personal_average", "logistic", "state_space", "ordered_state_space"]
+)
 def test_the_forecast_learns_from_the_person(forecasts, name):
     often_flaring = make_history([3, 3, 4, 3, 3, 3, 1])
     often_calm = make_history([0, 0, 1, 0, 0, 0, 1])

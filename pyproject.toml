@@ -33,3 +33,4 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+filterwarnings = ["ignore:'C' was deprecated:FutureWarning"]

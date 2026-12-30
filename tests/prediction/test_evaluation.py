@@ -12,7 +12,9 @@ from tests.histories import make_history, make_people
 
 def _scored(chances: list[float], flares: list[int], started: list[int]) -> ScoredDays:
     people = np.arange(len(chances))
-    return ScoredDays(np.array(chances), np.array(flares), np.array(started), people)
+    return ScoredDays(
+        np.array(chances), np.array(flares), np.array(started), people, people
+    )
 
 
 SCORED = _scored([0.9, 0.2, 0.8, 0.1], [1, 1, 0, 0], [1, 0, 1, 0])
