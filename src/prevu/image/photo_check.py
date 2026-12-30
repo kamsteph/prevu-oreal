@@ -3,6 +3,9 @@
 The limits come from the light test on 546 SCIN photos of light and medium skin.
 Up to them, at most 5% of photos looked visibly redder or calmer, when only the
 brightness or only the warmth changed. They have not been tested on dark skin.
+
+Real photos are harder: among pairs that passed, 48% still looked visibly redder or
+calmer, against 66% of refused pairs. An accepted photo is not a measure of the skin.
 """
 
 from enum import Enum
@@ -16,7 +19,10 @@ MAX_YELLOWNESS_CHANGE = 2.0
 class PhotoAdvice(Enum):
     """What to tell the person about the new photo."""
 
-    ACCEPTED = "This photo can be compared with your first one."
+    ACCEPTED = (
+        "The light is close to your first photo. "
+        "Small differences in colour can still come from the light or the angle."
+    )
     TOO_WARM = (
         "The light is more yellow than in your first photo. "
         "Turn off nearby lamps, use daylight, and take the photo again."

@@ -81,3 +81,17 @@ def test_no_message_names_a_disease_or_gives_a_treatment_order(name):
         "stop using",
     ):
         assert forbidden not in text
+
+
+@pytest.mark.parametrize(
+    ("chances", "expected"),
+    [
+        ([0.9, 0.8, 0.7], "likely to still be there in 3 days: about 7 in 10"),
+        ([0.8, 0.5, 0.3], "likely to still be there tomorrow: about 8 in 10"),
+        ([0.5, 0.4, 0.3], "may be easing: about 5 in 10"),
+    ],
+)
+def test_a_person_in_a_flare_reads_how_long_it_could_stay(chances, expected):
+    message = choose_message(chances, _history(flare_level=2))
+
+    assert expected in message.text

@@ -93,7 +93,9 @@ def choose_message(
         text = LIGHTENING_PRODUCT_TEXT if used_lightening else PHARMACIST_TEXT
         return Message(Priority.PROFESSIONAL_ADVICE, text)
 
-    sentences = [_describe_forecast(chances)]
+    in_a_flare = history.logs[-1].is_flare
+    describe = _describe_current_flare if in_a_flare else _describe_next_flare
+    sentences = [describe(chances)]
     if len(history.logs) < EARLY_ESTIMATE_DAYS:
         sentences.append(
             "This is an early estimate: PRÉVU is still learning your skin."
@@ -103,20 +105,44 @@ def choose_message(
     return Message(Priority.FORECAST, " ".join(sentences))
 
 
-def _describe_forecast(chances: Sequence[float]) -> str:
+def _describe_next_flare(chances: Sequence[float]) -> str:
+    """Tell a person whose skin is calm when a flare could start."""
     highest = max(chances)
-    days_ahead = list(chances).index(highest) + 1
-    when = "tomorrow" if days_ahead == 1 else f"in {days_ahead} days"
-    # Never announce certainty, in either direction.
-    out_of_ten = min(9, max(1, round(highest * 10)))
+    when = _days_from_now(list(chances).index(highest) + 1)
     if highest >= LIKELY_FLARE:
-        return f"A flare is likely {when}: about {out_of_ten} in 10."
+        return f"A flare is likely {when}: about {_out_of_ten(highest)} in 10."
     if highest >= POSSIBLE_FLARE:
-        return f"A flare is possible {when}: about {out_of_ten} in 10."
+        return f"A flare is possible {when}: about {_out_of_ten(highest)} in 10."
     return (
-        f"No flare is expected in the next {len(chances)} days, "
-        f"but it can still happen: about {out_of_ten} in 10."
+        f"A flare is less likely in the next {len(chances)} days, "
+        f"but it can still happen: about {_out_of_ten(highest)} in 10."
     )
+
+
+def _describe_current_flare(chances: Sequence[float]) -> str:
+    """Tell a person in a flare how long it could stay."""
+    likely_days = [
+        day for day, chance in enumerate(chances, start=1) if chance >= LIKELY_FLARE
+    ]
+    if not likely_days:
+        return (
+            "Your flare may be easing: about "
+            f"{_out_of_ten(chances[0])} in 10 that it is still there tomorrow."
+        )
+    last_day = likely_days[-1]
+    return (
+        f"Your flare is likely to still be there {_days_from_now(last_day)}: "
+        f"about {_out_of_ten(chances[last_day - 1])} in 10."
+    )
+
+
+def _days_from_now(days: int) -> str:
+    return "tomorrow" if days == 1 else f"in {days} days"
+
+
+def _out_of_ten(chance: float) -> int:
+    """Round the chance, but never announce certainty in either direction."""
+    return min(9, max(1, round(chance * 10)))
 
 
 def _is_first_lightening_use(history: PersonHistory) -> bool:
