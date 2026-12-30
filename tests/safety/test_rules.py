@@ -9,7 +9,7 @@ HIGH_CHANCES = [0.3, 0.5, 0.72]
 
 def _history(days: int = 30, **changes) -> PersonHistory:
     log = DailyLog(**({"flare_level": 1, "stress": 3, "sleep_hours": 7} | changes))
-    return PersonHistory("P1", usual_cycle_length=None, logs=(log,) * days)
+    return PersonHistory("P1", logs=(log,) * days)
 
 
 @pytest.mark.parametrize("sign", WarningSign)
@@ -33,7 +33,7 @@ def test_the_most_serious_sign_wins():
 def test_a_past_lightening_product_still_changes_the_advice():
     using = _history(days=1, uses_lightening_product=True)
     stopped = _history(days=20)
-    history = PersonHistory("P1", None, using.logs + stopped.logs)
+    history = PersonHistory("P1", using.logs + stopped.logs)
 
     message = choose_message(HIGH_CHANCES, history, frozenset({WarningSign.BURNING}))
 
@@ -56,6 +56,13 @@ def test_the_forecast_never_sounds_certain(chance, expected):
 def test_a_new_user_is_told_the_estimate_is_early():
     assert "early estimate" in choose_message(HIGH_CHANCES, _history(days=13)).text
     assert "early estimate" not in choose_message(HIGH_CHANCES, _history(days=14)).text
+
+
+def test_missed_days_do_not_count_as_learning():
+    history = PersonHistory("P1", _history(days=13).logs + (DailyLog(),) * 5)
+    tonight = PersonHistory("P1", history.logs[13:] + history.logs[:13])
+
+    assert "early estimate" in choose_message(HIGH_CHANCES, tonight).text
 
 
 def test_the_pharmacist_is_suggested_once_when_a_lightening_product_starts():

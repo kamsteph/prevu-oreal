@@ -96,7 +96,7 @@ def choose_message(
     in_a_flare = history.logs[-1].is_flare
     describe = _describe_current_flare if in_a_flare else _describe_next_flare
     sentences = [describe(chances)]
-    if len(history.logs) < EARLY_ESTIMATE_DAYS:
+    if sum(log.is_rated for log in history.logs) < EARLY_ESTIMATE_DAYS:
         sentences.append(
             "This is an early estimate: PRÉVU is still learning your skin."
         )

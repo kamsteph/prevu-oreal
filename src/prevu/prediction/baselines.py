@@ -4,49 +4,60 @@ from typing import Self
 
 import numpy as np
 
-from prevu.intake.daily_log import PersonHistory
-from prevu.prediction.drivers import HORIZONS
+from prevu.intake.daily_log import FLARE_LEVELS, PersonHistory
+from prevu.prediction.flares import (
+    HORIZONS,
+    flare_days,
+    last_known_levels,
+    rated_pairs,
+)
 
-PRIOR_DAYS = 7
-
-
-def flare_days(history: PersonHistory) -> np.ndarray:
-    """Give 1 for each day with a flare and 0 for the others."""
-    return np.array([log.is_flare for log in history.logs], dtype=float)
+PRIOR_DAYS = 2
 
 
 class LikeTodayForecast:
-    """Assume the next days will be like today.
+    """Assume the next days depend only on today's level.
 
-    It learns how often a flare follows a flare day, and how often it follows a calm day.
+    It learns how often a flare follows each level, for each number of days ahead.
     """
 
     def fit(self, histories: list[PersonHistory]) -> Self:
-        self._chance_after = np.empty((2, len(HORIZONS)))
-        for column, horizon in enumerate(HORIZONS):
-            today = np.concatenate([flare_days(h)[:-horizon] for h in histories])
-            later = np.concatenate([flare_days(h)[horizon:] for h in histories])
-            for flare_today in (0, 1):
-                self._chance_after[flare_today, column] = later[
-                    today == flare_today
-                ].mean()
+        flares = np.ones((len(FLARE_LEVELS), len(HORIZONS)))
+        days = np.full_like(flares, 2)
+        for history in histories:
+            levels, real = last_known_levels(history), flare_days(history)
+            for column, horizon in enumerate(HORIZONS):
+                pairs = rated_pairs(real, real, horizon)
+                np.add.at(flares[:, column], levels[pairs], real[pairs + horizon])
+                np.add.at(days[:, column], levels[pairs], 1)
+        self._chance_after = flares / days
         return self
 
     def forecast_every_day(self, history: PersonHistory) -> np.ndarray:
-        return self._chance_after[flare_days(history).astype(int)]
+        return self._chance_after[last_known_levels(history)]
 
 
 class PersonalAverageForecast:
     """Assume each person keeps their own usual share of flare days."""
 
     def fit(self, histories: list[PersonHistory]) -> Self:
-        self._usual_share = np.concatenate([flare_days(h) for h in histories]).mean()
+        self._usual_share = np.nanmean(np.concatenate([*map(flare_days, histories)]))
         return self
 
     def forecast_every_day(self, history: PersonHistory) -> np.ndarray:
-        flares_so_far = np.cumsum(flare_days(history))
-        days_so_far = np.arange(1, len(history.logs) + 1)
-        share = (flares_so_far + PRIOR_DAYS * self._usual_share) / (
-            days_so_far + PRIOR_DAYS
-        )
+        share, _ = personal_share(history, self._usual_share)
         return np.repeat(share[:, None], len(HORIZONS), axis=1)
+
+
+def personal_share(
+    history: PersonHistory, usual_share: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Give the person's share of flares so far, and how many days they had rated.
+
+    It starts at the usual share, so one early flare does not count for everything.
+    """
+    flares = flare_days(history)
+    flares_so_far = np.nancumsum(flares)
+    days_so_far = np.cumsum(~np.isnan(flares))
+    share = (flares_so_far + PRIOR_DAYS * usual_share) / (days_so_far + PRIOR_DAYS)
+    return share, days_so_far

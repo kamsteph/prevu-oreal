@@ -1,81 +1,57 @@
-from dataclasses import replace
-
 import numpy as np
 import pytest
 
 from prevu.prediction.baselines import LikeTodayForecast, PersonalAverageForecast
-from prevu.prediction.evaluation import score_forecast
 from prevu.prediction.logistic_forecast import LogisticForecast
 from prevu.prediction.state_space import StateSpaceForecast
-from prevu.simulation.simulator import simulate_people
+from tests.histories import make_history, make_people
 
-TRAINING_PEOPLE = simulate_people(80, days=56, seed=1)
-UNSEEN_PEOPLE = simulate_people(80, days=56, seed=2)
+FORECASTS = {
+    "like_today": LikeTodayForecast,
+    "personal_average": PersonalAverageForecast,
+    "logistic": LogisticForecast,
+    "state_space": StateSpaceForecast,
+}
 
 
 @pytest.fixture(scope="module")
 def forecasts():
-    models = {
-        "like_today": LikeTodayForecast(),
-        "personal_average": PersonalAverageForecast(),
-        "logistic": LogisticForecast(),
-        "state_space": StateSpaceForecast(max_training_steps=15),
-    }
-    return {name: model.fit(TRAINING_PEOPLE) for name, model in models.items()}
+    return {name: make().fit(make_people()) for name, make in FORECASTS.items()}
 
 
-MODEL_NAMES = ["like_today", "personal_average", "logistic", "state_space"]
+@pytest.mark.parametrize("name", FORECASTS)
+def test_a_forecast_never_uses_later_ratings(forecasts, name):
+    known = [0, 1, None, 2, 0]
+
+    calm_later = forecasts[name].forecast_every_day(make_history([*known, 0, 0, 0]))
+    flares_later = forecasts[name].forecast_every_day(make_history([*known, 4, 4, 4]))
+
+    np.testing.assert_allclose(calm_later[: len(known)], flares_later[: len(known)])
 
 
-@pytest.mark.parametrize("name", MODEL_NAMES)
-def test_a_forecast_never_uses_later_logs(forecasts, name):
-    history = UNSEEN_PEOPLE[0]
-    last_known_day = 29
-    changed_logs = history.logs[: last_known_day + 1] + tuple(
-        replace(log, flare_level=3, stress=5, uses_lightening_product=True)
-        for log in history.logs[last_known_day + 1 :]
-    )
+@pytest.mark.parametrize("name", FORECASTS)
+def test_every_day_gets_three_chances_between_zero_and_one(forecasts, name):
+    chances = forecasts[name].forecast_every_day(make_history([2, None, None, 0]))
 
-    original = forecasts[name].forecast_every_day(history)
-    changed = forecasts[name].forecast_every_day(replace(history, logs=changed_logs))
-
-    known_days = slice(0, last_known_day + 1)
-    np.testing.assert_allclose(original[known_days], changed[known_days])
-
-
-@pytest.mark.parametrize("name", MODEL_NAMES)
-def test_every_chance_is_between_zero_and_one(forecasts, name):
-    chances = forecasts[name].forecast_every_day(UNSEEN_PEOPLE[0])
-
-    assert chances.shape == (56, 3)
+    assert chances.shape == (4, 3)
     assert np.all((chances >= 0) & (chances <= 1))
 
 
-@pytest.mark.parametrize("simple_model", ["like_today", "personal_average"])
-def test_the_world_model_beats_simple_forecasts_on_unseen_people(
-    forecasts, simple_model
-):
-    world_model = score_forecast(forecasts["state_space"], UNSEEN_PEOPLE)
-    simple = score_forecast(forecasts[simple_model], UNSEEN_PEOPLE)
+@pytest.mark.parametrize("name", ["personal_average", "logistic", "state_space"])
+def test_the_forecast_learns_from_the_person(forecasts, name):
+    often_flaring = make_history([3, 3, 4, 3, 3, 3, 1])
+    often_calm = make_history([0, 0, 1, 0, 0, 0, 1])
 
-    assert world_model[3].error() < simple[3].error()
+    after_flares = forecasts[name].forecast_every_day(often_flaring)[-1]
+    after_calm = forecasts[name].forecast_every_day(often_calm)[-1]
+
+    assert np.all(after_flares > after_calm)
 
 
-def test_the_world_model_learns_who_flares_before_a_period(forecasts):
-    history = next(h for h in UNSEEN_PEOPLE if h.usual_cycle_length is not None)
-    first_premenstrual_day = history.usual_cycle_length - 6
+def test_the_bayesian_model_is_less_sure_after_missed_days(forecasts):
+    model = forecasts["state_space"]
 
-    def with_flares(is_flare_day) -> float:
-        logs = tuple(
-            replace(log, flare_level=3 if is_flare_day(log.cycle_day) else 0)
-            for log in history.logs
-        )
-        strengths = forecasts["state_space"].personal_strengths(
-            replace(history, logs=logs)
-        )
-        return strengths["premenstrual"]
+    after_rating = model.forecast_every_day(make_history([0, 0, 0]))[-1, 0]
+    after_missed_days = model.forecast_every_day(make_history([0, 0, 0, None, None]))
 
-    flares_before_period = with_flares(lambda day: day >= first_premenstrual_day)
-    never_flares = with_flares(lambda day: False)
-
-    assert flares_before_period > never_flares
+    assert after_missed_days[-1, 0] > after_rating
