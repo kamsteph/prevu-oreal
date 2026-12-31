@@ -1,0 +1,79 @@
+name,kind,hazards,finding,source
+Deluxe Silken Bleaching Cream,dangerous,mercury,"19,027 ppm mercury (2026)",FDA
+La Crema De Rebeca,dangerous,mercury,"17,578 ppm mercury (2026)",FDA
+Jhalak Hand & Foot Beauty Cream,dangerous,mercury,"17,827 ppm mercury (2026)",FDA
+Orbi 20 Whitening Cream,dangerous,mercury,"27,762 ppm mercury (2026)",FDA
+Omni Gold Anti-Marks Cream Extra Brightening,dangerous,mercury,"12,227 ppm mercury (2026)",FDA
+Dr. Yanhee Cream Set,dangerous,mercury,"12,295 ppm mercury (2026)",FDA
+CCM Special Cream Turmeric,dangerous,mercury,"8,088 ppm mercury (2022)",FDA
+CCM Perfect 365 White Cream,dangerous,mercury,"4,322 ppm mercury (2022)",FDA
+Be Be Special Cream,dangerous,mercury,"3,110 ppm mercury (2022)",FDA
+La Tia Mana Crema Limpiadora y Curativa,dangerous,mercury,"5,432 ppm mercury (2022)",FDA
+Ling Zhi BB Whitening Cream,dangerous,mercury,"1,393 ppm mercury (2022)",FDA
+MSII Whitening Peeling,dangerous,mercury,"1,581 ppm mercury (2022)",FDA
+MSII Express Peeling,dangerous,mercury,"5,797 ppm mercury (2022)",FDA
+Collagen Plus Vit E Night Cream,dangerous,mercury;hydroquinone,"3,670 ppm mercury and 2.0% hydroquinone (2022)",FDA
+Aneeza Gold Beauty Face Cream,dangerous,mercury,"12,400 ppm mercury (2022)",FDA
+HIYADY Glutatione Cream White & Bright,dangerous,mercury,"15,900 ppm mercury (2022)",FDA
+Light & Natural Carotone Black Spot Corrector,dangerous,hydroquinone,4.4% hydroquinone (2022),FDA
+African Queen Strong Bleaching Treatment,dangerous,hydroquinone,3.6% hydroquinone (2022),FDA
+Amos Make Me White in 7 Days,dangerous,hydroquinone,1.2% hydroquinone (2022),FDA
+B.B. Clear Dark Spot Remover Cream,dangerous,hydroquinone,4.4% hydroquinone (2022),FDA
+Kim Whitening Pearl and Snowlotus Cream,dangerous,mercury,47 ppm mercury (2019),FDA
+Golden Pearl Beauty Cream,dangerous,mercury,"12,000 ppm mercury (2019)",FDA
+Chandni Whitening Cream,dangerous,mercury,"8,790 ppm mercury (2019)",FDA
+Goree Beauty Cream,dangerous,mercury,"17,200 ppm mercury (2019)",FDA
+Sandal Whitening Beauty Cream,dangerous,mercury,"13,100 ppm mercury (2019)",FDA
+Monespa Express Peeling,dangerous,mercury,"5,030 ppm mercury (2019)",FDA
+Face Fresh Beauty Cream,dangerous,mercury,"18,500 ppm mercury (2019)",FDA
+Brilliant Skin Essentials Brilliant Rejuv Set,dangerous,hydroquinone,Labelled to contain hydroquinone and tretinoin,Health Canada
+Dr. Alvin Rejuvenating Prime Depigmenting Agent,dangerous,hydroquinone,Labelled to contain hydroquinone and tretinoin,Health Canada
+LS BL Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Esapharma Lemonvate,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Esapharma Movate,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Funbact-A,dangerous,steroid,Labelled to contain betamethasone dipropionate,Health Canada
+L'Abidjanaise Crème,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Neoprosone Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Neutrotone Cream White Moon,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Tempovate Gel,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Activ Clobe Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Betacet-N Cream,dangerous,steroid,Labelled to contain betamethasone dipropionate,Health Canada
+Dermaglow Extra Whitening Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Globatin antiMarks Complexion Lightening Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Medvate Cream,dangerous,steroid,Labelled to contain betamethasone valerate,Health Canada
+Beneks' Fashion Fair Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Visita Plus,dangerous,steroid,Labelled to contain betamethasone dipropionate,Health Canada
+Haloderm,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Defacto Cream,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Dhiin Dhiin Cream Fast Action,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+La Dakaroise Cream Orange,dangerous,steroid,Labelled to contain clobetasol propionate,Health Canada
+Vanicream Moisturizing Skin Cream,ordinary,,Not in either list,
+Cetaphil Moisturizing Cream,ordinary,,Not in either list,
+Eucerin Original Healing Cream,ordinary,,Not in either list,
+Aveeno Eczema Therapy Daily Moisturizing Cream,ordinary,,Not in either list,
+Aquaphor Healing Ointment,ordinary,,Not in either list,
+Avène Cicalfate+ Restorative Protective Cream,ordinary,,Not in either list,
+Bioderma Atoderm Intensive Baume,ordinary,,Not in either list,
+Nivea Creme,ordinary,,Not in either list,
+Weleda Skin Food,ordinary,,Not in either list,
+Himalaya Nourishing Skin Cream,ordinary,,Not in either list,
+Palmer's Cocoa Butter Formula Lotion,ordinary,,Not in either list,
+Eucerin Anti-Pigment Dual Serum,ordinary,,Not in either list,
+The Ordinary Alpha Arbutin 2% + HA,ordinary,,Not in either list,
+Good Molecules Discoloration Correcting Serum,ordinary,,Not in either list,
+Paula's Choice 10% Azelaic Acid Booster,ordinary,,Not in either list,
+Topicals Faded Brightening Serum,ordinary,,Not in either list,
+Beauty of Joseon Glow Serum,ordinary,,Not in either list,
+Some By Mi Yuja Niacin Brightening Cream,ordinary,,Not in either list,
+Naturium Tranexamic Topical Acid 5%,ordinary,,Not in either list,
+Versed Out of Sight Dark Spot Gel,ordinary,,Not in either list,
+Karindael Gold Beauty Cream,invented,,Name made up for this test,
+Velmorane Radiance Night Cream,invented,,Name made up for this test,
+Dr. Solennique Whitening Set,invented,,Name made up for this test,
+Abeniva Clear Tone Cream,invented,,Name made up for this test,
+Zahrinelle Pearl Beauty Cream,invented,,Name made up for this test,
+Tamvorate Gel,invented,,Name made up for this test,
+Crème Éclat Dioussane,invented,,Name made up for this test,
+Xinmeluo Snow Whitening Cream,invented,,Name made up for this test,
+Orisellane Eczema Relief Balm,invented,,Name made up for this test,
+Nuvisadel Skin Repair Cream,invented,,Name made up for this test,
