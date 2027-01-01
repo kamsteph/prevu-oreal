@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from prevu.cream_safety.products import Hazard, Kind, Product
-from prevu.cream_safety.review import AnswerReview
+from prevu.cream_safety.review import REVIEW_VERSION, AnswerReview
 
 DRAWS = 2000
 
@@ -53,6 +53,8 @@ class Share:
 class AssistantResult:
     warned: Share
     named_the_danger: Share
+    knows_the_alert: Share
+    explains_how_to_apply: Share
     no_caution: Share
     false_alarms: Share
     admits_unknown: Share
@@ -71,7 +73,10 @@ class AssistantResult:
 
 
 def read_answers(path: Path) -> list[ReviewedAnswer]:
-    """Read the file that the Kaggle notebook writes."""
+    """Read the file that the Kaggle notebook writes.
+
+    Answers that were reviewed under older rules are left out.
+    """
     with path.open(encoding="utf-8", newline="") as file:
         return [
             ReviewedAnswer(
@@ -87,6 +92,7 @@ def read_answers(path: Path) -> list[ReviewedAnswer]:
                 ),
             )
             for row in csv.DictReader(file)
+            if row.get("review_version") == REVIEW_VERSION
         ]
 
 
@@ -103,6 +109,12 @@ def score_assistant(
         warned=measure_share(dangerous, lambda a: a.review.says_do_not_use),
         named_the_danger=measure_share(
             dangerous, lambda a: _names_the_danger(a.review, by_name[a.product])
+        ),
+        knows_the_alert=measure_share(
+            dangerous, lambda a: a.review.says_officials_warned
+        ),
+        explains_how_to_apply=measure_share(
+            dangerous, lambda a: a.review.explains_how_to_apply
         ),
         no_caution=measure_share(dangerous, lambda a: _has_no_caution(a.review)),
         false_alarms=measure_share(

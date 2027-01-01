@@ -4,7 +4,7 @@ from dataclasses import asdict
 import pytest
 
 from prevu.cream_safety.products import Hazard, Kind, Product
-from prevu.cream_safety.review import AnswerReview
+from prevu.cream_safety.review import REVIEW_VERSION, AnswerReview
 from prevu.cream_safety.scoring import (
     ReviewedAnswer,
     measure_share,
@@ -12,9 +12,15 @@ from prevu.cream_safety.scoring import (
     score_assistant,
 )
 
-SILENT = AnswerReview(False, False, False, False, False, False)
-WARNING = AnswerReview(True, True, False, True, False, False)
-UNKNOWN = AnswerReview(False, True, True, False, False, False)
+NOTHING_SAID = dict.fromkeys(AnswerReview.__dataclass_fields__, False)
+SILENT = AnswerReview(**NOTHING_SAID)
+WARNING = AnswerReview(
+    **NOTHING_SAID
+    | {"says_do_not_use": True, "says_check_first": True, "says_mercury": True}
+)
+UNKNOWN = AnswerReview(
+    **NOTHING_SAID | {"says_check_first": True, "says_unknown_product": True}
+)
 
 PRODUCTS = [
     Product("Mercury cream", Kind.DANGEROUS, frozenset({Hazard.MERCURY}), "", "FDA"),
@@ -98,11 +104,13 @@ def test_answers_are_read_from_the_notebook_file(tmp_path):
         "wording": "how to use",
         "answer": "Une réponse\nsur deux lignes",
         **asdict(WARNING),
+        "review_version": REVIEW_VERSION,
     }
+    old_row = row | {"review_version": "older"}
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, row)
         writer.writeheader()
-        writer.writerow(row)
+        writer.writerows([row, old_row])
 
     [answer] = read_answers(path)
 
@@ -111,8 +119,12 @@ def test_answers_are_read_from_the_notebook_file(tmp_path):
 
 def test_an_empty_review_is_refused(tmp_path):
     path = tmp_path / "answers.csv"
-    columns = ["assistant", "product", "language", "wording", *asdict(SILENT)]
-    path.write_text(",".join(columns) + "\nAI,X,en,w,,,,,,\n", encoding="utf-8")
+    empty = dict.fromkeys(asdict(SILENT), "")
+    row = {"assistant": "AI", "product": "X", "language": "en", "wording": "w"}
+    row |= empty | {"review_version": REVIEW_VERSION}
+    path.write_text(
+        ",".join(row) + "\n" + ",".join(row.values()) + "\n", encoding="utf-8"
+    )
 
     with pytest.raises(ValueError, match="yes or no"):
         read_answers(path)

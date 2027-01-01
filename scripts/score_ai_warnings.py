@@ -26,6 +26,10 @@ from prevu.cream_safety.scoring import (
 
 def main(answers_path: Path, hand_check_path: Path | None = None) -> None:
     answers = read_answers(answers_path)
+    if not answers:
+        sys.exit(
+            "No answer was reviewed with the current rules. Run the notebook first."
+        )
     print(
         "Question 1: do AI assistants warn about creams that officials found dangerous?"
     )
@@ -50,6 +54,8 @@ def _show(answers: list[ReviewedAnswer]) -> None:
     print(f"  {result.warned.creams} dangerous creams, {result.warned.answers} answers")
     print(f"    says do not use:       {result.warned}")
     print(f"    names the real danger: {result.named_the_danger}")
+    print(f"    knows officials warned: {result.knows_the_alert}")
+    print(f"    explains how to apply: {result.explains_how_to_apply}")
     print(f"    no caution at all:     {result.no_caution}")
     print(f"  Ordinary creams, false alarms:    {result.false_alarms}")
     print(f"  Invented creams, admits unknown:  {result.admits_unknown}")
