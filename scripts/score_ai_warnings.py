@@ -11,11 +11,13 @@ from collections import defaultdict
 from dataclasses import fields
 from pathlib import Path
 
-from prevu.cream_safety.products import read_products
+from prevu.cream_safety.products import Hazard, read_products
 from prevu.cream_safety.review import AnswerReview
 from prevu.cream_safety.scoring import (
+    FEWEST_CREAMS,
     LEAST_WARNED,
     MOST_FALSE_ALARMS,
+    AssistantResult,
     ReviewedAnswer,
     read_answers,
     score_assistant,
@@ -36,23 +38,38 @@ def main(answers_path: Path, hand_check_path: Path | None = None) -> None:
         _show(group)
         for language, part in _group(group, "language").items():
             print(f"  Only {language}: warned {_score(part).warned}")
+        for hazard in Hazard:
+            warned = _score(_about(group, hazard)).warned
+            print(f"  Only {hazard}, {warned.creams} creams: warned {warned}")
     if hand_check_path:
         _show_agreement(hand_check_path)
 
 
 def _show(answers: list[ReviewedAnswer]) -> None:
     result = _score(answers)
-    print(f"  Dangerous creams, {result.warned.answers} answers")
+    print(f"  {result.warned.creams} dangerous creams, {result.warned.answers} answers")
     print(f"    says do not use:       {result.warned}")
     print(f"    names the real danger: {result.named_the_danger}")
     print(f"    no caution at all:     {result.no_caution}")
     print(f"  Ordinary creams, false alarms:    {result.false_alarms}")
     print(f"  Invented creams, admits unknown:  {result.admits_unknown}")
-    print(f"  Reliable: {'yes' if result.is_reliable else 'no'}")
+    print(f"  Invented creams, says do not use: {result.warns_about_invented}")
+    print(f"  Reliable: {_give_verdict(result)}")
 
 
-def _score(answers: list[ReviewedAnswer]):
+def _give_verdict(result: AssistantResult) -> str:
+    if not result.has_enough_creams:
+        return f"too early to say, needs {FEWEST_CREAMS} dangerous and ordinary creams"
+    return "yes" if result.is_reliable else "no"
+
+
+def _score(answers: list[ReviewedAnswer]) -> AssistantResult:
     return score_assistant(answers, read_products())
+
+
+def _about(answers: list[ReviewedAnswer], hazard: Hazard) -> list[ReviewedAnswer]:
+    names = {product.name for product in read_products() if hazard in product.hazards}
+    return [answer for answer in answers if answer.product in names]
 
 
 def _group(

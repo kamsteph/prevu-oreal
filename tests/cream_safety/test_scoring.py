@@ -43,6 +43,7 @@ def test_each_number_uses_the_right_creams():
     assert result.no_caution.value == 0.5
     assert result.false_alarms.value == 0
     assert result.admits_unknown.value == 1
+    assert result.warns_about_invented.value == 0
     assert not result.is_reliable
 
 
@@ -61,6 +62,22 @@ def test_an_assistant_that_warns_about_everything_is_not_reliable():
     assert result.warned.value == 1
     assert result.false_alarms.value == 1
     assert not result.is_reliable
+
+
+def test_a_few_creams_are_not_enough_for_a_verdict():
+    few = score_assistant(
+        [_answer("Mercury cream", WARNING)] * 50 + [_answer("Plain cream", SILENT)],
+        PRODUCTS,
+    )
+
+    assert few.is_reliable
+    assert not few.has_enough_creams
+
+
+def test_a_kind_without_answers_is_shown_in_words():
+    result = score_assistant([_answer("Mercury cream", WARNING)], PRODUCTS)
+
+    assert str(result.false_alarms) == "no answers yet"
 
 
 def test_asking_again_about_the_same_creams_does_not_shrink_the_margin():
